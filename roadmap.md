@@ -82,3 +82,7 @@
 - [x] E-mail agrupado de atribuição/menção/prazo + preferência "Também por e-mail"
 - [x] Pacote MASTER 1.4.96 + verify 101 + master:check
 - [ ] Publicar e autorizar "Atualizar" na Casa 8 (aguarda autorização)
+
+## 1.4.97 — login pelo link do e-mail
+- [x] Corrigir logout logo após login vindo de link
+- [ ] Publicar e autorizar "Atualizar" na Casa 8 (aguarda autorização)

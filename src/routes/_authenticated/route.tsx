@@ -1,7 +1,6 @@
 import { createFileRoute, Outlet, redirect, useRouterState } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
-import { supabase } from "@/integrations/supabase/client";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -54,9 +53,15 @@ export const Route = createFileRoute("/_authenticated")({
   beforeLoad: async ({ location }) => {
     // Usuário e escopo de portal vêm de cache deduplicado: o gate roda em toda
     // navegação e sem cache pagava 2 roundtrips seriais antes de renderizar.
-    const [user, access] = await Promise.all([getCachedUser(), getCachedPortalAccess()]);
+    let [user, access] = await Promise.all([getCachedUser(), getCachedPortalAccess()]);
     if (!user) {
-      await supabase.auth.signOut().catch(() => null);
+      // "Sem usuário" pode vir do cache de uma checagem feita antes do login.
+      // Reconsulta sem cache e NUNCA desloga daqui: um signOut global revogava
+      // a sessão recém-criada de quem entrou pelo link do e-mail.
+      user = await getCachedUser({ force: true });
+      if (user) access = await getCachedPortalAccess();
+    }
+    if (!user) {
       const next =
         location.href.startsWith("/") && !location.href.startsWith("/login")
           ? location.href

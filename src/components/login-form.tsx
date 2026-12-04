@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { clearCachedUser } from "@/lib/auth-cache";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -125,6 +126,9 @@ export function LoginForm() {
     toast.success("Bem-vindo de volta");
     // A identidade mudou: o escopo memorizado do usuário anterior não vale mais.
     clearAccessCaches();
+    // A checagem feita antes do login ("ninguém logado") fica 60 s em cache;
+    // reaproveitá-la aqui fazia o gate deslogar a sessão recém-criada.
+    clearCachedUser();
     // Contato de cliente vai direto para a área dele — sem passar pela UI
     // interna (que redirecionaria de novo, gerando um pisca).
     const access = await getCachedPortalAccess().catch(() => null);
