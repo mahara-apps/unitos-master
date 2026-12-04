@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { clientDocument, documentError, maskDocument, normalizePersonType } from "@/lib/br-document";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -89,6 +90,8 @@ type ClientRow = {
   name: string;
   legal_name?: string | null;
   cnpj?: string | null;
+  cpf?: string | null;
+  person_type?: string | null;
   description?: string | null;
   niche: string | null;
   color: string | null;
@@ -829,7 +832,7 @@ function EditCustomerDialog({
   const [values, setValues] = useState({
     name: client?.name ?? "",
     legal_name: client?.legal_name ?? "",
-    cnpj: client?.cnpj ?? "",
+    cnpj: (normalizePersonType(client?.person_type) === "pf" ? client?.cpf : client?.cnpj) ?? "",
     niche: client?.niche ?? "",
     description: client?.description ?? "",
     website: client?.website ?? "",
@@ -851,12 +854,18 @@ function EditCustomerDialog({
       setErrors(errs);
       return;
     }
+    const isPf = normalizePersonType(client?.person_type) === "pf";
+    const docErr = documentError(isPf ? "pf" : "pj", parsed.data.cnpj);
+    if (docErr) {
+      setErrors({ cnpj: docErr });
+      return;
+    }
     setErrors({});
     const d = parsed.data;
     onSubmit({
       name: d.name,
       legal_name: d.legal_name || null,
-      cnpj: d.cnpj || null,
+      ...(isPf ? { cpf: d.cnpj || null } : { cnpj: d.cnpj || null }),
       niche: d.niche,
       description: d.description || null,
       website: d.website || null,
@@ -900,12 +909,16 @@ function EditCustomerDialog({
             />
           </div>
           <div>
-            <Label className="text-xs">CNPJ</Label>
+            <Label className="text-xs">{clientDocument(client ?? {}).label}</Label>
             <Input
               className="mt-1"
               value={values.cnpj}
-              onChange={(e) => set("cnpj", e.target.value)}
+              inputMode="numeric"
+              onChange={(e) =>
+                set("cnpj", maskDocument(normalizePersonType(client?.person_type), e.target.value))
+              }
             />
+            {errors.cnpj ? <p className="mt-1 text-xs text-destructive">{errors.cnpj}</p> : null}
           </div>
           <div>
             <Label className="text-xs">Segmento *</Label>

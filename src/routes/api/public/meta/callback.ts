@@ -86,9 +86,9 @@ export const Route = createFileRoute("/api/public/meta/callback")({
                 // Single-use marker: the unique index on `state_nonce` makes a
                 // replayed `state` fail here instead of minting a new session.
                 state_nonce: state.nonce,
-                pages: [] as unknown as import("@/integrations/supabase/types").Json,
-                threads_accounts: [] as unknown as import("@/integrations/supabase/types").Json,
-                ad_accounts: [] as unknown as import("@/integrations/supabase/types").Json,
+                pages: [] as never,
+                threads_accounts: [] as never,
+                ad_accounts: [] as never,
               })
               .select("id")
               .single();

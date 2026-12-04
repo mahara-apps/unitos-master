@@ -14,6 +14,7 @@ export const NOTIFICATION_PREF_KEYS = [
   "approvals",
   "deadlines",
   "ai_jobs",
+  "email",
 ] as const;
 
 export type NotificationPrefKey = (typeof NOTIFICATION_PREF_KEYS)[number];
@@ -25,9 +26,20 @@ export const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = {
   approvals: true,
   deadlines: true,
   ai_jobs: true,
+  email: true,
 };
 
 /** Mapa kind → preferência. `null` = crítico (sempre entregue). */
+/** Kinds que também viram e-mail quando a preferência `email` está ligada. */
+export const EMAIL_NOTIFICATION_KINDS = ["assignment", "mention", "deadline"] as const;
+
+/** E-mail só sai se o kind for permitido E o usuário não desligou "Também por e-mail". */
+export function allowsEmail(prefs: unknown, kind: string): boolean {
+  if (!(EMAIL_NOTIFICATION_KINDS as readonly string[]).includes(kind)) return false;
+  const p = normalizeNotificationPrefs(prefs);
+  return p.email && allowsKind(prefs, kind);
+}
+
 const PREF_BY_KIND: Record<string, NotificationPrefKey | null> = {
   mention: "comments",
   assignment: "assignments",

@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { documentError } from "@/lib/br-document";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { assertConfirmLabel } from "@/lib/critical-actions";
@@ -141,7 +142,7 @@ export const listClients = createServerFn({ method: "GET" })
     const { data: clients, error } = await context.supabase
       .from("clients")
       .select(
-        "id, name, legal_name, cnpj, description, niche, color, logo_url, contact_name, contact_email, contact_phone, website, address, tone_of_voice, palette, socials, is_active, owner_user_id, created_at, updated_at, brand_hub, briefing_status",
+        "id, name, legal_name, cnpj, person_type, cpf, description, niche, color, logo_url, contact_name, contact_email, contact_phone, website, address, tone_of_voice, palette, socials, is_active, owner_user_id, created_at, updated_at, brand_hub, briefing_status",
       )
 
       .eq("brand_id", data.brandId)
@@ -169,6 +170,8 @@ const CreateClientInput = z.object({
   name: z.string().trim().min(2).max(120),
   legal_name: z.string().max(200).optional(),
   cnpj: z.string().max(24).optional(),
+  person_type: z.enum(["pj", "pf"]).optional(),
+  cpf: z.string().max(20).optional(),
   description: z.string().max(2000).optional(),
   niche: z.string().max(120).optional(),
   color: z.string().optional(),
@@ -194,7 +197,13 @@ const CreateClientInput = z.object({
 
 export const createClient = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => CreateClientInput.parse(input))
+  .inputValidator((input: unknown) => {
+    const d = CreateClientInput.parse(input);
+    const type = d.person_type ?? "pj";
+    const err = documentError(type, type === "pf" ? d.cpf : d.cnpj);
+    if (err) throw new Error(err);
+    return d;
+  })
   .handler(async ({ data, context }) => {
     await assertBrandAdmin(context.supabase, context.userId, data.brandId);
     const { data: client, error } = await context.supabase
@@ -203,7 +212,9 @@ export const createClient = createServerFn({ method: "POST" })
         brand_id: data.brandId,
         name: data.name,
         legal_name: data.legal_name?.trim() || null,
-        cnpj: data.cnpj?.trim() || null,
+        person_type: data.person_type ?? "pj",
+        cnpj: data.person_type === "pf" ? null : data.cnpj?.trim() || null,
+        cpf: data.person_type === "pf" ? data.cpf?.trim() || null : null,
         description: data.description?.trim() || null,
         niche: data.niche ?? null,
         color: data.color ?? "#6366f1",
@@ -270,6 +281,8 @@ const UpdateClientInput = z.object({
     name: z.string().trim().min(2).max(120).optional(),
     legal_name: z.string().max(200).nullable().optional(),
     cnpj: z.string().max(24).nullable().optional(),
+    person_type: z.enum(["pj", "pf"]).optional(),
+    cpf: z.string().max(20).nullable().optional(),
     description: z.string().max(2000).nullable().optional(),
     niche: z.string().max(120).nullable().optional(),
     logo_url: z.string().max(500).nullable().optional().or(z.literal("")),
@@ -300,7 +313,13 @@ const UpdateClientInput = z.object({
 
 export const updateClient = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => UpdateClientInput.parse(input))
+  .inputValidator((input: unknown) => {
+    const d = UpdateClientInput.parse(input);
+    const cpfErr = d.patch.cpf ? documentError("pf", d.patch.cpf) : null;
+    const cnpjErr = d.patch.cnpj ? documentError("pj", d.patch.cnpj) : null;
+    if (cpfErr || cnpjErr) throw new Error((cpfErr || cnpjErr) as string);
+    return d;
+  })
   .handler(async ({ data, context }) => {
     // Escopo: o cliente precisa pertencer ao workspace informado E estar no
     // escopo do usuário (bloqueia par forjado brand A + client B).

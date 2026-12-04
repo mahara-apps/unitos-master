@@ -75,3 +75,10 @@
 - [x] RPC set_member_clients + brand_members.all_clients + aplicação no aceite do convite; ensaio local PASS
 - [x] Contagem de clientes na lista da Equipe; 1575 testes unitários e master:check PASS (1.4.95)
 - [ ] Conferir as telas logado e publicar 1.4.95 + "Atualizar" na Casa 8 — aguarda autorização; prévia sem sessão automática (Supabase externo)
+
+## Cliente CPF + avisos por e-mail (MASTER 1.4.96)
+- [x] Tipo de cliente PJ/PF com CPF validado
+- [x] Aviso ao atribuir Task do projeto
+- [x] E-mail agrupado de atribuição/menção/prazo + preferência "Também por e-mail"
+- [x] Pacote MASTER 1.4.96 + verify 101 + master:check
+- [ ] Publicar e autorizar "Atualizar" na Casa 8 (aguarda autorização)

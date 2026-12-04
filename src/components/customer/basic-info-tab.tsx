@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { PERSON_TYPE_LABEL, documentError, maskDocument, normalizePersonType } from "@/lib/br-document";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -53,7 +55,9 @@ export function BasicInfoTab({ brandId, clientId }: { brandId: string; clientId:
   const [form, setForm] = useState({
     name: "",
     legal_name: "",
+    person_type: "pj",
     cnpj: "",
+    cpf: "",
     description: "",
     niche: "",
     website: "",
@@ -77,7 +81,9 @@ export function BasicInfoTab({ brandId, clientId }: { brandId: string; clientId:
     const next = {
       name: client.name ?? "",
       legal_name: (clientAny.legal_name as string) ?? "",
+      person_type: normalizePersonType(clientAny.person_type),
       cnpj: (clientAny.cnpj as string) ?? "",
+      cpf: (clientAny.cpf as string) ?? "",
       description: (clientAny.description as string) ?? "",
       niche: client.niche ?? "",
       website: (clientAny.website as string) ?? "",
@@ -114,7 +120,9 @@ export function BasicInfoTab({ brandId, clientId }: { brandId: string; clientId:
           patch: {
             name: form.name.trim() || undefined,
             legal_name: form.legal_name.trim() || null,
-            cnpj: form.cnpj.trim() || null,
+            person_type: normalizePersonType(form.person_type),
+            cnpj: form.person_type === "pf" ? null : form.cnpj.trim() || null,
+            cpf: form.person_type === "pf" ? form.cpf.trim() || null : null,
             description: form.description.trim() || null,
             niche: form.niche.trim() || null,
             website: form.website.trim() || null,
@@ -192,21 +200,51 @@ export function BasicInfoTab({ brandId, clientId }: { brandId: string; clientId:
                 disabled={disabled}
               />
             </ProfileField>
-            <ProfileField label="Razão social">
+            <ProfileField label="Tipo de cliente" full>
+              <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Tipo de cliente">
+                {(["pj", "pf"] as const).map((t) => (
+                  <Button
+                    key={t}
+                    type="button"
+                    role="radio"
+                    aria-checked={form.person_type === t}
+                    variant={form.person_type === t ? "default" : "outline"}
+                    className="h-9 text-xs"
+                    disabled={disabled}
+                    onClick={() => setForm((f) => ({ ...f, person_type: t }))}
+                  >
+                    {PERSON_TYPE_LABEL[t]}
+                  </Button>
+                ))}
+              </div>
+            </ProfileField>
+            <ProfileField label={form.person_type === "pf" ? "Nome completo" : "Razão social"}>
               <Input
-                placeholder="Café Aurora Ltda."
+                placeholder={form.person_type === "pf" ? "Ariana Souza Lima" : "Café Aurora Ltda."}
                 value={form.legal_name}
                 onChange={set("legal_name")}
                 disabled={disabled}
               />
             </ProfileField>
-            <ProfileField label="CNPJ">
+            <ProfileField label={form.person_type === "pf" ? "CPF" : "CNPJ"}>
               <Input
-                placeholder="00.000.000/0000-00"
-                value={form.cnpj}
-                onChange={set("cnpj")}
+                placeholder={form.person_type === "pf" ? "000.000.000-00" : "00.000.000/0000-00"}
+                value={form.person_type === "pf" ? form.cpf : form.cnpj}
+                onChange={(e) => {
+                  const key = form.person_type === "pf" ? "cpf" : "cnpj";
+                  const v = maskDocument(normalizePersonType(form.person_type), e.target.value);
+                  setForm((f) => ({ ...f, [key]: v }));
+                }}
+                inputMode="numeric"
                 disabled={disabled}
               />
+              {(() => {
+                const err = documentError(
+                  normalizePersonType(form.person_type),
+                  form.person_type === "pf" ? form.cpf : form.cnpj,
+                );
+                return err ? <p className="mt-1 text-xs text-destructive">{err}</p> : null;
+              })()}
             </ProfileField>
             <ProfileField label="Segmento / Nicho" full>
               <Input

@@ -829,5 +829,16 @@ WITH checks AS (
       AND EXISTS(SELECT 1 FROM pg_trigger WHERE tgname='trg_guard_brand_member_all_clients' AND tgrelid='public.brand_members'::regclass)
       AND pg_get_functiondef('public.can_access_client_row(uuid,uuid,uuid,uuid)'::regprocedure) LIKE '%v_all%'
       THEN 'PASS' ELSE 'FAIL' END
+  UNION ALL
+  SELECT 101, 'cliente CPF e avisos de tarefa por e-mail',
+    'clients.person_type/cpf; aviso ao atribuir Task do projeto; fila de e-mail sob demanda restrita ao servidor',
+    CASE WHEN EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='clients' AND column_name='person_type')
+      AND EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='clients' AND column_name='cpf')
+      AND EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='notifications' AND column_name='emailed_at')
+      AND EXISTS(SELECT 1 FROM pg_trigger WHERE tgname='project_jobs_notify_assigned' AND tgrelid='public.project_jobs'::regclass)
+      AND EXISTS(SELECT 1 FROM pg_trigger WHERE tgname='notifications_email_enqueue' AND tgrelid='public.notifications'::regclass)
+      AND NOT has_function_privilege('authenticated','public.notification_email_drain_on()','EXECUTE')
+      AND NOT has_function_privilege('anon','public.notification_email_drain_off()','EXECUTE')
+      THEN 'PASS' ELSE 'FAIL' END
 )
 SELECT ord, check_name, observed, status FROM checks ORDER BY ord;

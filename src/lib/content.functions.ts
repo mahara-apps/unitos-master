@@ -1815,7 +1815,7 @@ export const getPostDetailFn = createServerFn({ method: "POST" })
       }
 
       return {
-        post: { ...(post as BoardPost), project_id: projectId },
+        post: { ...(post as unknown as BoardPost), project_id: projectId },
         project,
         timeline: (events ?? []).map((e) => ({
           id: e.id,

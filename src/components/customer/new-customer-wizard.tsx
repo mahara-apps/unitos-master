@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { PERSON_TYPE_LABEL, documentError, maskCnpj, maskCpf, type PersonType } from "@/lib/br-document";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useNavigate } from "@tanstack/react-router";
@@ -57,16 +58,6 @@ const OTHER = "__other";
 const ACCEPTED = ["image/png", "image/jpeg", "image/jpg", "image/svg+xml", "image/webp"];
 const MAX_BYTES = 5 * 1024 * 1024;
 
-/** Formata CNPJ no padrão 00.000.000/0000-00 (apenas dígitos). */
-function maskCnpj(value: string): string {
-  const d = value.replace(/\D/g, "").slice(0, 14);
-  return d
-    .replace(/^(\d{2})(\d)/, "$1.$2")
-    .replace(/^(\d{2})\.(\d{3})(\d)/, "$1.$2.$3")
-    .replace(/(\d{2})\.(\d{3})\.(\d{3})(\d)/, "$1.$2.$3/$4")
-    .replace(/(\d{2})\.(\d{3})\.(\d{3})\/(\d{4})(\d)/, "$1.$2.$3/$4-$5");
-}
-
 /** Formata telefone/WhatsApp no padrão (00) 00000-0000 (apenas dígitos). */
 function maskPhone(value: string): string {
   const d = value.replace(/\D/g, "").slice(0, 11);
@@ -80,6 +71,7 @@ const Step1Schema = z.object({
   name: z.string().trim().min(2, "Informe o nome da empresa").max(120),
   legal_name: z.string().trim().max(200).optional(),
   cnpj: z.string().trim().max(24).optional(),
+  cpf: z.string().trim().max(20).optional(),
   segment: z.string().trim().min(2, "Selecione ou informe o segmento").max(120),
   description: z.string().trim().max(2000).optional(),
   website: z
@@ -144,6 +136,8 @@ export function NewCustomerWizard({ brandId, open, onOpenChange }: NewCustomerWi
   const [name, setName] = useState("");
   const [legalName, setLegalName] = useState("");
   const [cnpj, setCnpj] = useState("");
+  const [personType, setPersonType] = useState<PersonType>("pj");
+  const [cpf, setCpf] = useState("");
   const [segmentChoice, setSegmentChoice] = useState<string>("");
   const [segmentOther, setSegmentOther] = useState("");
   const [description, setDescription] = useState("");
@@ -177,6 +171,8 @@ export function NewCustomerWizard({ brandId, open, onOpenChange }: NewCustomerWi
     setName("");
     setLegalName("");
     setCnpj("");
+    setCpf("");
+    setPersonType("pj");
     setSegmentChoice("");
     setSegmentOther("");
     setDescription("");
@@ -231,6 +227,11 @@ export function NewCustomerWizard({ brandId, open, onOpenChange }: NewCustomerWi
       setErrors(errs);
       return;
     }
+    const docErr = documentError(personType, personType === "pf" ? cpf : cnpj);
+    if (docErr) {
+      setErrors({ document: docErr });
+      return;
+    }
     setErrors({});
     setStep(2);
   };
@@ -242,6 +243,7 @@ export function NewCustomerWizard({ brandId, open, onOpenChange }: NewCustomerWi
         name,
         legal_name: legalName,
         cnpj,
+        cpf,
         segment,
         description,
         website,
@@ -284,7 +286,9 @@ export function NewCustomerWizard({ brandId, open, onOpenChange }: NewCustomerWi
           brandId,
           name: step1.data.name,
           legal_name: step1.data.legal_name || undefined,
-          cnpj: step1.data.cnpj || undefined,
+          person_type: personType,
+          cnpj: personType === "pj" ? step1.data.cnpj || undefined : undefined,
+          cpf: personType === "pf" ? step1.data.cpf || undefined : undefined,
           description: step1.data.description || undefined,
           niche: step1.data.segment,
           website: step1.data.website || undefined,
@@ -358,7 +362,28 @@ export function NewCustomerWizard({ brandId, open, onOpenChange }: NewCustomerWi
           <div className="space-y-4">
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="sm:col-span-2">
-                <Label className="text-xs">Nome da empresa *</Label>
+                <Label className="text-xs">Tipo de cliente</Label>
+                <div className="mt-1 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Tipo de cliente">
+                  {(["pj", "pf"] as const).map((t) => (
+                    <Button
+                      key={t}
+                      type="button"
+                      role="radio"
+                      aria-checked={personType === t}
+                      variant={personType === t ? "default" : "outline"}
+                      className="h-9 text-xs"
+                      onClick={() => {
+                        setPersonType(t);
+                        setErrors((e) => ({ ...e, document: "" }));
+                      }}
+                    >
+                      {PERSON_TYPE_LABEL[t]}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+              <div className="sm:col-span-2">
+                <Label className="text-xs">{personType === "pf" ? "Nome do cliente *" : "Nome da empresa *"}</Label>
                 <Input
                   className="mt-1"
                   value={name}
@@ -371,23 +396,30 @@ export function NewCustomerWizard({ brandId, open, onOpenChange }: NewCustomerWi
                 ) : null}
               </div>
               <div>
-                <Label className="text-xs">Razão social</Label>
+                <Label className="text-xs">{personType === "pf" ? "Nome completo" : "Razão social"}</Label>
                 <Input
                   className="mt-1"
                   value={legalName}
                   onChange={(e) => setLegalName(e.target.value)}
-                  placeholder="Café Aurora Ltda."
+                  placeholder={personType === "pf" ? "Ariana Souza Lima" : "Café Aurora Ltda."}
                 />
               </div>
               <div>
-                <Label className="text-xs">CNPJ</Label>
+                <Label className="text-xs">{personType === "pf" ? "CPF" : "CNPJ"}</Label>
                 <Input
                   className="mt-1"
-                  value={cnpj}
-                  onChange={(e) => setCnpj(maskCnpj(e.target.value))}
+                  value={personType === "pf" ? cpf : cnpj}
+                  onChange={(e) =>
+                    personType === "pf"
+                      ? setCpf(maskCpf(e.target.value))
+                      : setCnpj(maskCnpj(e.target.value))
+                  }
                   inputMode="numeric"
-                  placeholder="00.000.000/0000-00"
+                  placeholder={personType === "pf" ? "000.000.000-00" : "00.000.000/0000-00"}
                 />
+                {errors.document ? (
+                  <p className="mt-1 text-xs text-destructive">{errors.document}</p>
+                ) : null}
               </div>
               <div>
                 <Label className="text-xs">Segmento *</Label>

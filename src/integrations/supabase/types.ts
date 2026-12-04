@@ -5026,6 +5026,7 @@ export type Database = {
           contract_renewal_date: string | null
           contract_start_date: string | null
           contract_status: string
+          cpf: string | null
           created_at: string
           description: string | null
           favicon_url: string | null
@@ -5043,6 +5044,7 @@ export type Database = {
           overage_policy: string | null
           owner_user_id: string | null
           palette: Json | null
+          person_type: string
           portal_theme: NonNullable<Json>
           scope_policy: NonNullable<Json>
           socials: Json | null
@@ -5068,6 +5070,7 @@ export type Database = {
           contract_renewal_date?: string | null
           contract_start_date?: string | null
           contract_status?: string
+          cpf?: string | null
           created_at?: string
           description?: string | null
           favicon_url?: string | null
@@ -5085,6 +5088,7 @@ export type Database = {
           overage_policy?: string | null
           owner_user_id?: string | null
           palette?: Json | null
+          person_type?: string
           portal_theme?: NonNullable<Json>
           scope_policy?: NonNullable<Json>
           socials?: Json | null
@@ -5109,6 +5113,7 @@ export type Database = {
           contract_renewal_date?: string | null
           contract_start_date?: string | null
           contract_status?: string
+          cpf?: string | null
           created_at?: string
           description?: string | null
           favicon_url?: string | null
@@ -5126,6 +5131,7 @@ export type Database = {
           overage_policy?: string | null
           owner_user_id?: string | null
           palette?: Json | null
+          person_type?: string
           portal_theme?: NonNullable<Json>
           scope_policy?: NonNullable<Json>
           socials?: Json | null
@@ -7425,6 +7431,7 @@ export type Database = {
           brand_id: string
           created_at: string
           dedupe_key: string | null
+          emailed_at: string | null
           href: string | null
           id: string
           kind: Database["public"]["Enums"]["notification_kind"]
@@ -7440,6 +7447,7 @@ export type Database = {
           brand_id: string
           created_at?: string
           dedupe_key?: string | null
+          emailed_at?: string | null
           href?: string | null
           id?: string
           kind: Database["public"]["Enums"]["notification_kind"]
@@ -7454,6 +7462,7 @@ export type Database = {
           brand_id?: string
           created_at?: string
           dedupe_key?: string | null
+          emailed_at?: string | null
           href?: string | null
           id?: string
           kind?: Database["public"]["Enums"]["notification_kind"]
@@ -10698,6 +10707,14 @@ export type Database = {
       normalize_legacy_installation_operations: {
         Args: { _max_idle_seconds?: number }
         Returns: Json
+      }
+      notification_email_drain_off: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      notification_email_drain_on: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
       }
       notification_pref_for_kind: { Args: { _kind: string }; Returns: string }
       notification_prefs_allows: {

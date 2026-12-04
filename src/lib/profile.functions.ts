@@ -127,6 +127,7 @@ const NotificationPrefsSchema = z.object({
   approvals: z.boolean(),
   deadlines: z.boolean(),
   ai_jobs: z.boolean(),
+  email: z.boolean().default(true),
 });
 
 export type NotificationPrefs = z.infer<typeof NotificationPrefsSchema>;

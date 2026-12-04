@@ -337,12 +337,12 @@ export const getMetaPortfolio = createServerFn({ method: "GET" })
                 businessCount,
                 businesses: cachedBusinesses,
                 publishAuthorization,
-              } as unknown as import("@/integrations/supabase/types").Json,
+              } as never,
               threads_accounts:
-                cachedThreads as unknown as import("@/integrations/supabase/types").Json,
-              ad_accounts: cachedAds as unknown as import("@/integrations/supabase/types").Json,
+                cachedThreads as never,
+              ad_accounts: cachedAds as never,
               businesses:
-                cachedBusinesses as unknown as import("@/integrations/supabase/types").Json,
+                cachedBusinesses as never,
               portfolio_loaded_at: loadedAt,
               portfolio_load_status: nextStatus,
               portfolio_error: null,
@@ -411,7 +411,7 @@ export const getMetaPortfolio = createServerFn({ method: "GET" })
                   businessCount,
                   businesses: cachedBusinesses,
                   publishAuthorization,
-                } as unknown as import("@/integrations/supabase/types").Json,
+                } as never,
               })
               .eq("id", session.id);
           } else if (err instanceof MetaGraphError) {
@@ -766,7 +766,7 @@ export const linkMetaAccount = createServerFn({ method: "POST" })
               user_email: session.meta_user_email ?? null,
               user_access_token_ciphertext: session.user_token_ciphertext,
               user_token_expires_at: session.user_token_expires_at ?? null,
-            } as unknown as import("@/integrations/supabase/types").Json,
+            } as never,
             created_by: context.userId,
           },
           { onConflict: "brand_id,provider,external_id" },

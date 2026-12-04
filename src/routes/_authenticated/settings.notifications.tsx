@@ -1,3 +1,4 @@
+import { Mail } from "lucide-react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -84,6 +85,13 @@ const PREF_ROWS: Array<{
     icon: <Sparkles className="h-4 w-4 text-fuchsia-500" />,
     title: "Jobs de IA e avisos do sistema",
     subtitle: "Conclusão/falha de gerações de IA e alertas de modelos indisponíveis.",
+  },
+  {
+    key: "email",
+    icon: <Mail className="h-4 w-4 text-primary" />,
+    title: "Também por e-mail",
+    subtitle:
+      "Tarefas atribuídas, menções e prazos também chegam no seu e-mail (vários avisos seguidos viram um e-mail só).",
   },
 ];
 
