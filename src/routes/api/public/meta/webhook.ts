@@ -7,6 +7,12 @@ import {
   parseInstallationPeers,
 } from "@/lib/meta/installation.server";
 import { readRuntimeEnv } from "@/lib/runtime-env.server";
+import {
+  metaWebhookSchema,
+  relayToZapGrupos,
+  verifyMetaSignature,
+  type MetaWebhookPayload,
+} from "@/lib/meta/zapgrupos-relay.server";
 
 /**
  * Meta Webhooks — single endpoint that receives events for both `page`
@@ -51,20 +57,15 @@ export const Route = createFileRoute("/api/public/meta/webhook")({
 
         // 1) Verify X-Hub-Signature-256 against the RAW body.
         const signature = request.headers.get("x-hub-signature-256") ?? "";
-        const raw = await request.text();
-        const ok = await verifySignature(appSecret, raw, signature);
+        const rawBytes = await request.arrayBuffer();
+        const ok = await verifyMetaSignature(appSecret, rawBytes, signature);
         if (!ok) return new Response("Invalid signature", { status: 401 });
+        const raw = new TextDecoder().decode(rawBytes);
 
         // 2) Parse and route by `object` — "page" = Facebook, "instagram" = IG.
-        type Entry = {
-          id: string;
-          time?: number;
-          changes?: Array<{ field: string; value: unknown }>;
-          messaging?: unknown[];
-        };
-        let payload: { object?: string; entry?: Entry[] };
+        let payload: MetaWebhookPayload;
         try {
-          payload = raw ? JSON.parse(raw) : {};
+          payload = metaWebhookSchema.parse(raw ? JSON.parse(raw) : {});
         } catch {
           return new Response("Bad JSON", { status: 400 });
         }
@@ -83,6 +84,11 @@ export const Route = createFileRoute("/api/public/meta/webhook")({
         // 3) Resolve each entry's `id` (Page ID or IG Business ID) to a
         //    social_connections row so we know which brand it belongs to.
         const externalIds = Array.from(new Set(entries.map((e) => String(e.id))));
+        // Independent of local recognition/lookup: preserve the signed bytes unchanged.
+        const relayResults = await relayToZapGrupos({
+          body: rawBytes, signature, payload,
+          headers: request.headers, contentType: request.headers.get("content-type"),
+        });
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { data: matches, error } = await supabaseAdmin
           .from("social_connections")
@@ -97,6 +103,18 @@ export const Route = createFileRoute("/api/public/meta/webhook")({
         }
 
         const byExternalId = new Map((matches ?? []).map((m) => [m.external_id, m]));
+        if (relayResults.length > 0) {
+          const { logOperationalEvent } = await import("@/lib/operational-audit.server");
+          const brandId = byExternalId.get("17841432657589011")?.brand_id;
+          if (brandId) for (const result of relayResults) {
+            await logOperationalEvent({
+              severity: result.ok ? "success" : "error", category: "webhook", source: "meta",
+              operation: "webhook.zapgrupos.relay", outcome: result.ok ? "success" : "error",
+              message: result.ok ? "Repasse ao ZapGrupos aceito por HTTP." : "Falha no repasse ao ZapGrupos.",
+              brandId, attempt: result.attempt, errorCode: result.error, metadata: { ...result },
+            });
+          }
+        }
 
         // 4) Enqueue each matched entry no Event Bus do Brain (regra Brain-First:
         //    nenhum acesso direto a tabelas brain_* fora de src/lib/brain/**).
@@ -192,30 +210,4 @@ function detectEventType(entry: {
   if (entry.messaging && entry.messaging.length > 0) return "message";
   const field = entry.changes?.[0]?.field;
   return field ? String(field).replace(/[^a-z0-9_]/gi, "_") : "unknown";
-}
-
-async function verifySignature(
-  appSecret: string,
-  body: string,
-  signatureHeader: string,
-): Promise<boolean> {
-  if (!signatureHeader?.startsWith("sha256=")) return false;
-  const provided = signatureHeader.slice("sha256=".length);
-  const key = await crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(appSecret),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"],
-  );
-  const mac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(body));
-  const expected = Array.from(new Uint8Array(mac))
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
-  if (expected.length !== provided.length) return false;
-  let diff = 0;
-  for (let i = 0; i < expected.length; i++) {
-    diff |= expected.charCodeAt(i) ^ provided.charCodeAt(i);
-  }
-  return diff === 0;
 }
