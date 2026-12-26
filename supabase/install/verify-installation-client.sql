@@ -7,7 +7,7 @@
 --   psql "$SUPABASE_DB_URL" -f supabase/install/verify-installation-client.sql
 --
 -- Saída: uma linha por verificação com status PASS/FAIL e o valor observado.
--- MASTER 1.4.98: repasse ZapGrupos é contrato de código, sem alteração de schema.
+-- MASTER 1.4.99: destino ZapGrupos Lovable é contrato de código, sem alteração de schema.
 -- Ensaio obrigatório: tests/meta-zapgrupos-relay.unit.test.ts + HTTP assinado do destino;
 -- um comentário real novo comprova a entrega Meta e a campanha, não esta consulta SQL.
 -- =============================================================================

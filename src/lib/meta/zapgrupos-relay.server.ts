@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const ZAPGRUPOS_ACCOUNT_ID = "17841432657589011";
-export const ZAPGRUPOS_TARGET = "https://zapgrupos.vercel.app/api/public/instagram";
+export const ZAPGRUPOS_TARGET = "https://zapgruposapp.lovable.app/api/public/instagram";
 export const metaWebhookSchema = z.object({
   object: z.string().optional(),
   entry: z.array(z.object({

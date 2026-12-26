@@ -1,10 +1,13 @@
 # Roadmap — substituição gradual do Asana
 
-## Repasse Instagram ao ZapGrupos — MASTER 1.4.98
-- [x] Repasse independente da conexão local, bytes/assinatura originais, tentativas limitadas e logs sem segredos.
-- [x] 22 testes e ensaio assinado: HTTP 200 do ZapGrupos em 26/12/2026 às 13:04:21 UTC; revisão sem achados críticos/altos.
-- [x] master:check PASS: 203 testes de instalação, ensaios PostgreSQL e contrato 1.4.98 sincronizado.
-- [ ] Publicação e comentário real novo: dependem de autorização de publicação e evento real da Meta.
+## Repasse Instagram ao ZapGrupos — MASTER 1.4.99
+- [x] Destino trocado para zapgruposapp.lovable.app, preservando bytes, assinatura, Content-Type, identificação, tentativas e registros.
+- [x] 10 testes focados passaram, incluindo endereço autorizado, falhas, tentativas e processamento local único.
+- [x] Novo ensaio assinado: tentativa 1 sem resposta; tentativa 2 com HTTP 200 às 14:17:18 UTC, mesmo ID sintético e sem processamento local.
+- [x] master:check PASS: 203 testes de instalação, ensaios PostgreSQL e contrato 1.4.99 sincronizado.
+- [x] Publicação do MASTER 1.4.99 solicitada para https://unitos-master.lovable.app; agendamento não comprova deploy concluído.
+- [ ] Confirmar deploy e receber comentário GUIA real novo para provar a campanha ponta a ponta.
+- [ ] Publicar o MASTER 1.4.99 (autorizado); comentário GUIA real novo ainda será necessário para provar a campanha ponta a ponta.
 
 - [x] Fase 0: checkpoint, credenciais e permissões do QA descartável reconciliados; suíte global 1882/1882 e master:check passaram. MASTER 1.4.63 não publicado.
 - [x] Fase 1: projeção pessoal somente leitura validada com RLS e chamada HTTP real autenticada; Task/Sub-task, paginação e bloqueios de acesso conferidos. Sem alteração de telas.

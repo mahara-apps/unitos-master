@@ -37,6 +37,9 @@ beforeEach(() => {
   vi.spyOn(console, "warn").mockImplementation(() => {});
 });
 describe("ZapGrupos authorized distribution", () => {
+  it("uses only the authorized Lovable destination", () => {
+    expect(ZAPGRUPOS_TARGET).toBe("https://zapgruposapp.lovable.app/api/public/instagram");
+  });
   it("validates the exact original bytes, rejects modified bodies and invalid signatures", async () => {
     expect(await verifyMetaSignature("test-only-secret", body(), `sha256=${signature}`)).toBe(true);
     expect(await verifyMetaSignature("test-only-secret", new TextEncoder().encode(raw.trim()).buffer, `sha256=${signature}`)).toBe(false);

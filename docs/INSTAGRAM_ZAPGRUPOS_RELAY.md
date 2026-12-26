@@ -1,9 +1,9 @@
-# Repasse Instagram ao ZapGrupos — MASTER 1.4.98
+# Repasse Instagram ao ZapGrupos — MASTER 1.4.99
 
 ## Escopo autorizado
 
 - Conta: `17841432657589011` (@orlandosemsegredos).
-- Destino fixo: `https://zapgrupos.vercel.app/api/public/instagram`.
+- Destino fixo: `https://zapgruposapp.lovable.app/api/public/instagram`.
 - Callback Meta, verificação GET, chaves e processamento local preservados.
 - Validação HMAC sobre bytes originais antes de qualquer distribuição.
 - POST com bytes originais, `X-Hub-Signature-256`, Content-Type original e `X-ZapGrupos-Ingress: unitos-relay`. Sem cookies, tokens ou autorização adicional.
@@ -17,7 +17,16 @@ O HTTP 200 retornado à Meta confirma recebimento local, não sucesso no ZapGrup
 
 Lotes contendo outras contas não são enviados a este terceiro: a assinatura abrange o corpo inteiro, e reserializar violaria o contrato. O bloqueio fica registrado como `mixed_accounts_not_authorized`; o processamento local continua. Cópias já encaminhadas são ignoradas pelo repasse para evitar ciclos.
 
-## Evidências de 26/12/2026
+## Evidências de 26/12/2026 — MASTER 1.4.99, novo destino
+
+- 10 testes focados passaram, incluindo a exigência literal do novo endereço e a preservação de todo o contrato anterior.
+- Comentário **sintético**, sem palavra GUIA e sem processamento local: `unitos-relay-test-1798294636902`, texto `UNITOS_RELAY_TEST_NO_CAMPAIGN`.
+- Tentativa 1 em **2026-12-26T14:17:16.910Z**: falha de transporte, sem resposta HTTP. Tentativa 2 em **2026-12-26T14:17:18.420Z**: **HTTP 200** do novo destino. A assinatura foi validada antes do envio e os mesmos bytes foram preservados nas duas tentativas.
+- A resposta 200 comprova aceite HTTP do ensaio, não a execução da campanha nem deduplicação interna após uma resposta perdida.
+- Delta regenerado sem alteração de banco: SHA-256 `d29a7b31547e1b59db705063404c5ce9ff11ad83e821efe857bf00dfaa140b49`; versão anunciada `1.4.99`.
+- `master:check` PASS: 203 testes de instalação, ensaios PostgreSQL isolados e compatibilidade final; nenhum teste ignorado ou timeout aumentado.
+
+## Evidências de 26/12/2026 — MASTER 1.4.98, destino anterior
 
 - 22 testes passaram: distribuição da conta reconhecida, ausência/erro de lookup, preservação binária, assinatura inválida, HTTP 503→204, 401 definitivo, três falhas de transporte/timeout/429, processamento local único, lotes vazios/outras contas, ausência de Content-Type e proteção de ciclos.
 - Ensaio com assinatura HMAC usando a chave existente, sem exposição da chave e sem alteração de credenciais.
@@ -32,4 +41,4 @@ Lotes contendo outras contas não são enviados a este terceiro: a assinatura ab
 
 Um novo comentário GUIA deve comprovar a entrega real da Meta ao callback publicado, o log `webhook.zapgrupos.relay` com ID real e HTTP do destino, e o evento/campanha no ZapGrupos. HTTP 200 do ensaio não comprova disparo da campanha nem envio/recebimento de DM pelo ZapGrupos. Não foi verificado o histórico interno do ZapGrupos nem se ele deduplica eventos em caso de perda de resposta HTTP.
 
-Nenhuma publicação é realizada sem autorização explícita específica para publicar.
+Publicação do MASTER 1.4.99 autorizada e solicitada em 26/12/2026 para `https://unitos-master.lovable.app`; o agendamento não comprova a conclusão do deploy.
